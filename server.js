@@ -1213,7 +1213,7 @@ async function ghJson(method, apiPath, body, tokenOverride) {
   if (r.status >= 400) {
     let msg = r.text.slice(0, 300);
     try { const j = JSON.parse(r.text); if (j.message) msg = j.message; } catch (e) {}
-    throw new Error(`GitHub API ${r.status}: ${msg}`);
+    throw new Error(`GitHub API ${r.status}: ${msg} [${method} ${apiPath}]`);
   }
   if (!r.text) return {};
   try { return JSON.parse(r.text); } catch (e) { return {}; }
@@ -1245,14 +1245,28 @@ function ghDownload(target, dest, redirects = 0) {
 }
 
 // 用仓库公钥做 sealed box 加密，写入 Actions Secret（不在仓库内留下明文配置）
+// 2026-12-02：GitHub 偶发返回 422 "Actions has been disabled for this repository"，
+// 实测仓库 Actions 与 Secrets 接口均正常，属暂时性状态；此处做幂等重试，避免一次抖动直接失败整个构建。
 async function setRepoSecret(name, value) {
   const cfg = githubConfig();
-  const pk = await ghJson('GET', `/repos/${cfg.owner}/${cfg.repo}/actions/secrets/public-key`);
+  const base = `/repos/${cfg.owner}/${cfg.repo}/actions/secrets`;
   const sodium = require('libsodium-wrappers');
   await sodium.ready;
-  const sealed = sodium.crypto_box_seal(sodium.from_string(value), sodium.from_base64(pk.key, sodium.base64_variants.ORIGINAL));
-  const enc = sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL);
-  await ghJson('PUT', `/repos/${cfg.owner}/${cfg.repo}/actions/secrets/${name}`, { encrypted_value: enc, key_id: pk.key_id });
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const pk = await ghJson('GET', `${base}/public-key`);
+      const sealed = sodium.crypto_box_seal(sodium.from_string(value), sodium.from_base64(pk.key, sodium.base64_variants.ORIGINAL));
+      const enc = sodium.to_base64(sealed, sodium.base64_variants.ORIGINAL);
+      await ghJson('PUT', `${base}/${name}`, { encrypted_value: enc, key_id: pk.key_id });
+      return;
+    } catch (e) {
+      const transient = /Actions has been disabled for this repository/i.test(e.message || '');
+      if (!transient || attempt === maxAttempts) throw e;
+      console.warn(`[BUILD] GitHub Actions Secret 暂时被拒（第 ${attempt}/${maxAttempts} 次）：${e.message}；15s 后重试`);
+      await new Promise(resolve => setTimeout(resolve, 15000));
+    }
+  }
 }
 
 function buildEmbedConfig(brand, opts) {
