@@ -284,7 +284,7 @@ jobs:
           mkdir -p "$ROOT/downloads/tools/nasm/nasm-2.16.03"
           unzip -q -o "$ROOT/downloads/nasm-2.16.03-win64.zip" \
             -d "$ROOT/downloads/tools/nasm/nasm-2.16.03"
-          cp -f "$ROOT/downloads/tools/nasm/nasm-2.16.03/nasm.exe" "$DEST/nasm.exe"
+          cp -f "$ROOT/downloads/tools/nasm/nasm-2.16.03/nasm-2.16.03/nasm.exe" "$DEST/nasm.exe"
           echo "$DEST" >> "$GITHUB_PATH"
           "$DEST/nasm.exe" -v
 
