@@ -270,6 +270,24 @@ jobs:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: false
 
+      - name: Pin NASM 2.16.03 for aom (vcpkg ships nasm 3.01 which aom 3.12.1 rejects)
+        shell: bash
+        run: |
+          set -e
+          ROOT="C:/vcpkg"
+          DEST="$ROOT/downloads/tools/nasm/nasm-3.01"
+          mkdir -p "$DEST" "$ROOT/downloads"
+          curl -fsSL --retry 3 --max-time 180 \
+            -o "$ROOT/downloads/nasm-2.16.03-win64.zip" \
+            https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/nasm-2.16.03-win64.zip
+          rm -rf "$ROOT/downloads/tools/nasm/nasm-2.16.03"
+          mkdir -p "$ROOT/downloads/tools/nasm/nasm-2.16.03"
+          unzip -q -o "$ROOT/downloads/nasm-2.16.03-win64.zip" \
+            -d "$ROOT/downloads/tools/nasm/nasm-2.16.03"
+          cp -f "$ROOT/downloads/tools/nasm/nasm-2.16.03/nasm.exe" "$DEST/nasm.exe"
+          echo "$DEST" >> "$GITHUB_PATH"
+          "$DEST/nasm.exe" -v
+
       - name: Install vcpkg dependencies
         env:
           VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.job.vcpkg-triplet }}
