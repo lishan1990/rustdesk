@@ -1296,10 +1296,15 @@ function buildEmbedConfig(brand, opts) {
     lines.push('approve-mode=password');
     lines.push('allow-hide-cm=Y');
   }
-  // 隐藏网络/服务器设置页并禁用解锁按钮
-  lines.push('hide-network-settings=Y');
-  lines.push('hide-server-settings=Y');
-  lines.push('disable-unlock-pin=Y');
+  // 款式：写入内嵌配置，构建后真实生效。
+  // portable=便携版：隐藏安装按钮，仅保留复制 ID/密码。
+  // unattended=无人值守版：显示安装按钮，便于安装为系统服务。
+  // standard=官方标准版：恢复官方设置页与安装按钮。
+  const style = opts.style === 'standard' ? 'standard' : (opts.style === 'unattended' ? 'unattended' : 'portable');
+  lines.push(`hide-network-settings=${style === 'standard' ? 'N' : 'Y'}`);
+  lines.push(`hide-server-settings=${style === 'standard' ? 'N' : 'Y'}`);
+  lines.push(`disable-unlock-pin=${style === 'standard' ? 'N' : 'Y'}`);
+  lines.push(`disable-installation=${style === 'unattended' || style === 'standard' ? 'N' : 'Y'}`);
   return lines.join('\n') + '\n';
 }
 

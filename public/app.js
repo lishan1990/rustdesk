@@ -1547,6 +1547,7 @@ function renderClientGen() {
                 h('label', { class: 'customize-radio' }, [ h('input', { type: 'radio', name: 'style', value: 'unattended' }), '无人值守版（安装按钮）' ]),
                 h('label', { class: 'customize-radio' }, [ h('input', { type: 'radio', name: 'style', value: 'standard' }), '官方标准版（官方界面）' ]),
               ]),
+              h('div', { class: 'customize-field-desc' }, '便携版：隐藏安装按钮，仅保留复制 ID/密码；无人值守版：显示安装按钮，便于安装为服务；官方标准版：保留官方设置页与安装按钮。款式会写入客户端内嵌配置，重新构建后生效。'),
             ]),
           ]),
 
@@ -1586,9 +1587,10 @@ function renderClientGen() {
           ]),
           h('div', { class: 'customize-field' }, [
             h('div', { class: 'customize-field-row' }, [
-              h('div', { class: 'customize-field-label' }, ['API 服务器', h('span', { class: 'req' }, ' *')]),
+              h('div', { class: 'customize-field-label' }, 'API 服务器（选填）'),
               h('div', { class: 'customize-field-control' }, [
                 h('input', { class: 'form-input', type: 'text', id: 'apiServerInput', value: 'http://182.44.6.48:21114' }),
+                h('div', { class: 'customize-field-desc' }, '可留空；不填写则不会向客户端写入 api-server，客户端登录与地址簿功能将不可用。'),
               ]),
             ]),
           ]),
