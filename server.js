@@ -1272,6 +1272,9 @@ async function setRepoSecret(name, value) {
 function buildEmbedConfig(brand, opts) {
   const lines = ['# RustDesk custom client config compiled into the binary'];
   lines.push(`app-name=${brand}`);
+  // 默认界面语言：面板选择英文时写 en，其余一律强制简体中文（zh-cn）。
+  // 该键属于 local settings，会写入 OVERWRITE_LOCAL_SETTINGS，安装页和主界面都会跟随。
+  lines.push(`lang=${opts.lang === 'en' ? 'en' : 'zh-cn'}`);
   lines.push(`custom-rendezvous-server=${normalizeHost(opts.host)}`);
   const relay = normalizeHost(opts.relay || opts.host);
   if (relay) lines.push(`relay-server=${relay}`);
